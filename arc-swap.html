@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Arc Swap — Stablecoin DEX</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #080c10;
+    --surface: #0e1520;
+    --card: #111927;
+    --border: #1e2d42;
+    --accent: #00e5ff;
+    --accent2: #7b61ff;
+    --accent3: #00ffa3;
+    --text: #e8f4ff;
+    --muted: #4a6380;
+    --usdc: #2775ca;
+    --eurc: #003087;
+    --usdt: #26a17b;
+    --radius: 16px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    top: -200px; left: 50%;
+    transform: translateX(-50%);
+    width: 800px; height: 500px;
+    background: radial-gradient(ellipse, rgba(0,229,255,0.07) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* NAV */
+  nav {
+    position: relative; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 40px;
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+    background: rgba(8,12,16,0.7);
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    box-shadow: 0 0 20px rgba(0,229,255,0.3);
+  }
+
+  .logo-text {
+    font-size: 22px; font-weight: 800;
+    letter-spacing: -0.5px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  .logo-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; font-weight: 300;
+    color: var(--muted); letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: -2px;
+  }
+
+  .nav-links {
+    display: flex; gap: 6px;
+  }
+
+  .nav-link {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px; letter-spacing: 1px;
+    color: var(--muted);
+    text-decoration: none;
+    padding: 8px 16px;
+    border-radius: 8px;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+
+  .nav-link:hover, .nav-link.active {
+    color: var(--accent);
+    background: rgba(0,229,255,0.08);
+  }
+
+  .nav-link.active {
+    border: 1px solid rgba(0,229,255,0.2);
+  }
+
+  .connect-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px; letter-spacing: 1px;
+    color: var(--bg);
+    background: linear-gradient(135deg, var(--accent), #00b8cc);
+    border: none; border-radius: 10px;
+    padding: 10px 20px; cursor: pointer;
+    font-weight: 500;
+    transition: all 0.2s;
+    box-shadow: 0 0 20px rgba(0,229,255,0.2);
+  }
+
+  .connect-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0 30px rgba(0,229,255,0.4);
+  }
+
+  /* MAIN */
+  main {
+    position: relative; z-index: 1;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 60px 20px 40px;
+    gap: 24px;
+  }
+
+  .headline {
+    text-align: center;
+    margin-bottom: 8px;
+  }
+
+  .headline h1 {
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 800;
+    letter-spacing: -1.5px;
+    line-height: 1.1;
+  }
+
+  .headline h1 span {
+    background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent3));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  .headline p {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px; color: var(--muted);
+    margin-top: 10px; letter-spacing: 0.5px;
+  }
+
+  /* STATS RIBBON */
+  .stats-ribbon {
+    display: flex; gap: 2px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    width: 100%; max-width: 560px;
+  }
+
+  .stat-item {
+    flex: 1; text-align: center;
+    padding: 12px 8px;
+    border-right: 1px solid var(--border);
+  }
+
+  .stat-item:last-child { border-right: none; }
+
+  .stat-val {
+    font-size: 16px; font-weight: 700;
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .stat-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px; color: var(--muted);
+    letter-spacing: 1px; text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  /* SWAP CARD */
+  .swap-card {
+    width: 100%; max-width: 480px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4), 0 0 0 1px rgba(0,229,255,0.05);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .swap-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent3));
+  }
+
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .card-title {
+    font-size: 16px; font-weight: 700; letter-spacing: -0.3px;
+  }
+
+  .settings-btn {
+    width: 34px; height: 34px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 16px;
+    transition: all 0.2s;
+    color: var(--muted);
+  }
+
+  .settings-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* TOKEN INPUT */
+  .token-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    transition: border-color 0.2s;
+    position: relative;
+  }
+
+  .token-box:focus-within {
+    border-color: rgba(0,229,255,0.4);
+  }
+
+  .token-box-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; color: var(--muted);
+    letter-spacing: 1px; text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .token-row {
+    display: flex; align-items: center; gap: 12px;
+  }
+
+  .token-select {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+    position: relative;
+    min-width: 120px;
+    user-select: none;
+  }
+
+  .token-select:hover { border-color: var(--accent); }
+
+  .token-icon {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700;
+    font-family: 'DM Mono', monospace;
+    flex-shrink: 0;
+    color: #fff;
+  }
+
+  .token-icon.usdc { background: var(--usdc); }
+  .token-icon.eurc { background: linear-gradient(135deg, #003087, #0050a0); }
+  .token-icon.usdt { background: var(--usdt); }
+
+  .token-name {
+    font-size: 15px; font-weight: 700;
+  }
+
+  .chevron {
+    color: var(--muted); font-size: 12px; margin-left: auto;
+  }
+
+  .amount-input {
+    flex: 1;
+    background: transparent;
+    border: none; outline: none;
+    font-family: 'DM Mono', monospace;
+    font-size: 24px; font-weight: 500;
+    color: var(--text);
+    text-align: right;
+    width: 0;
+    min-width: 0;
+  }
+
+  .amount-input::placeholder { color: var(--muted); }
+
+  .token-balance {
+    display: flex; justify-content: space-between;
+    margin-top: 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; color: var(--muted);
+  }
+
+  .max-btn {
+    background: rgba(0,229,255,0.1);
+    color: var(--accent);
+    border: none; border-radius: 4px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px; font-weight: 500;
+    letter-spacing: 1px;
+    padding: 2px 8px; cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .max-btn:hover { background: rgba(0,229,255,0.2); }
+
+  /* SWAP MIDDLE */
+  .swap-mid {
+    display: flex; align-items: center; justify-content: center;
+    padding: 10px 0;
+    position: relative;
+  }
+
+  .swap-mid::before {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; top: 50%;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .swap-arrow {
+    width: 40px; height: 40px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: 18px;
+    z-index: 1;
+    transition: all 0.3s;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+  }
+
+  .swap-arrow:hover {
+    border-color: var(--accent);
+    transform: rotate(180deg);
+    box-shadow: 0 0 15px rgba(0,229,255,0.2);
+  }
+
+  /* RATE INFO */
+  .rate-info {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-top: 16px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .rate-row {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px;
+    padding: 4px 0;
+  }
+
+  .rate-row:not(:last-child) { border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 6px; }
+
+  .rate-key { color: var(--muted); }
+  .rate-val { color: var(--text); font-weight: 500; }
+  .rate-val.green { color: var(--accent3); }
+  .rate-val.accent { color: var(--accent); }
+
+  /* SWAP BUTTON */
+  .swap-btn {
+    width: 100%; margin-top: 16px;
+    padding: 16px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none; border-radius: 14px;
+    color: #fff;
+    font-family: 'Syne', sans-serif;
+    font-size: 16px; font-weight: 700;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: all 0.3s;
+    box-shadow: 0 0 30px rgba(0,229,255,0.2);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .swap-btn::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .swap-btn:hover { transform: translateY(-2px); box-shadow: 0 0 40px rgba(0,229,255,0.35); }
+  .swap-btn:hover::before { opacity: 1; }
+  .swap-btn:active { transform: translateY(0); }
+
+  /* TOKEN DROPDOWN */
+  .token-dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px;
+    z-index: 50;
+    min-width: 180px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    display: none;
+  }
+
+  .token-dropdown.open { display: block; animation: fadeSlide 0.15s ease; }
+
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .dropdown-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+    font-size: 14px; font-weight: 600;
+  }
+
+  .dropdown-item:hover { background: var(--surface); }
+  .dropdown-item.selected { background: rgba(0,229,255,0.08); color: var(--accent); }
+
+  .dropdown-item-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px; color: var(--muted);
+    font-weight: 400;
+    margin-left: auto;
+  }
+
+  /* SLIPPAGE PANEL */
+  .slippage-panel {
+    display: none;
+    margin-top: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    animation: fadeSlide 0.15s ease;
+  }
+
+  .slippage-panel.open { display: block; }
+
+  .slippage-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; color: var(--muted);
+    letter-spacing: 1px; text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .slippage-options {
+    display: flex; gap: 6px;
+  }
+
+  .slip-btn {
+    flex: 1; padding: 8px 4px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px; cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .slip-btn:hover, .slip-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,229,255,0.08);
+  }
+
+  .slip-custom {
+    flex: 1.5;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 8px 10px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .slip-custom:focus { border-color: var(--accent); }
+
+  /* POOLS TABLE */
+  .pools-section {
+    width: 100%; max-width: 560px;
+    margin-top: 8px;
+  }
+
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1; height: 1px;
+    background: var(--border);
+  }
+
+  .pools-grid {
+    display: grid;
+    gap: 8px;
+  }
+
+  .pool-row {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 18px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .pool-row:hover {
+    border-color: rgba(0,229,255,0.25);
+    transform: translateX(4px);
+  }
+
+  .pool-icons {
+    display: flex;
+  }
+
+  .pool-icons .token-icon { width: 26px; height: 26px; font-size: 11px; }
+  .pool-icons .token-icon:not(:first-child) { margin-left: -8px; border: 2px solid var(--card); }
+
+  .pool-name {
+    font-size: 14px; font-weight: 700;
+    flex: 1;
+  }
+
+  .pool-info {
+    font-family: 'DM Mono', monospace;
+    text-align: right;
+  }
+
+  .pool-apy {
+    font-size: 14px; font-weight: 500;
+    color: var(--accent3);
+  }
+
+  .pool-tvl {
+    font-size: 10px; color: var(--muted);
+    margin-top: 1px;
+  }
+
+  .pool-badge {
+    background: rgba(0,229,255,0.1);
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+    font-size: 9px; letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 3px 7px; border-radius: 4px;
+    border: 1px solid rgba(0,229,255,0.2);
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 30px; right: 30px;
+    background: var(--card);
+    border: 1px solid var(--accent3);
+    border-radius: 12px;
+    padding: 14px 20px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px; color: var(--accent3);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.4), 0 0 20px rgba(0,255,163,0.1);
+    transform: translateY(80px); opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 100;
+  }
+
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* FOOTER */
+  footer {
+    position: relative; z-index: 1;
+    text-align: center;
+    padding: 20px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; color: var(--muted);
+    letter-spacing: 0.5px;
+    border-top: 1px solid var(--border);
+  }
+
+  footer a { color: var(--muted); text-decoration: none; }
+  footer a:hover { color: var(--accent); }
+
+  @media (max-width: 600px) {
+    nav { padding: 16px 20px; }
+    .nav-links { display: none; }
+    main { padding: 30px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">
+    <div class="logo-icon">⬡</div>
+    <div>
+      <div class="logo-text">Arc Swap</div>
+      <div class="logo-sub">Stablecoin DEX</div>
+    </div>
+  </div>
+  <div class="nav-links">
+    <span class="nav-link active">Swap</span>
+    <span class="nav-link">Pools</span>
+    <span class="nav-link">Analytics</span>
+    <span class="nav-link">Bridge</span>
+  </div>
+  <button class="connect-btn" onclick="connectWallet()">Connect Wallet</button>
+</nav>
+
+<main>
+  <div class="headline">
+    <h1>Swap <span>Stablecoins</span> Instantly</h1>
+    <p>Low slippage · Zero price impact · Peer-to-peer CDN powered</p>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-ribbon">
+    <div class="stat-item">
+      <div class="stat-val">$142.6M</div>
+      <div class="stat-label">Total TVL</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-val">$9.3M</div>
+      <div class="stat-label">24h Volume</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-val">0.01%</div>
+      <div class="stat-label">Swap Fee</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-val">3</div>
+      <div class="stat-label">Pairs</div>
+    </div>
+  </div>
+
+  <!-- SWAP CARD -->
+  <div class="swap-card">
+    <div class="card-header">
+      <div class="card-title">Swap</div>
+      <button class="settings-btn" onclick="toggleSlippage()" title="Slippage settings">⚙</button>
+    </div>
+
+    <!-- SLIPPAGE PANEL -->
+    <div class="slippage-panel" id="slippagePanel">
+      <div class="slippage-title">Slippage Tolerance</div>
+      <div class="slippage-options">
+        <button class="slip-btn active" onclick="setSlip(this,'0.1')">0.1%</button>
+        <button class="slip-btn" onclick="setSlip(this,'0.5')">0.5%</button>
+        <button class="slip-btn" onclick="setSlip(this,'1.0')">1.0%</button>
+        <input class="slip-custom" id="slipCustom" placeholder="Custom" type="number" step="0.1" min="0.01" max="50"/>
+      </div>
+    </div>
+
+    <!-- FROM -->
+    <div class="token-box" style="margin-top:0">
+      <div class="token-box-label">From</div>
+      <div class="token-row">
+        <div class="token-select" id="fromSelect" onclick="toggleDropdown('fromDropdown')">
+          <div class="token-icon usdc" id="fromIcon">$</div>
+          <span class="token-name" id="fromName">USDC</span>
+          <span class="chevron">▾</span>
+          <div class="token-dropdown" id="fromDropdown">
+            <div class="dropdown-item selected" onclick="selectToken('from','USDC','usdc','$',event)">
+              <div class="token-icon usdc" style="width:24px;height:24px;font-size:11px">$</div> USDC
+              <span class="dropdown-item-sub">USD Coin</span>
+            </div>
+            <div class="dropdown-item" onclick="selectToken('from','EURC','eurc','€',event)">
+              <div class="token-icon eurc" style="width:24px;height:24px;font-size:11px">€</div> EURC
+              <span class="dropdown-item-sub">Euro Coin</span>
+            </div>
+            <div class="dropdown-item" onclick="selectToken('from','USDT','usdt','₮',event)">
+              <div class="token-icon usdt" style="width:24px;height:24px;font-size:11px">₮</div> USDT
+              <span class="dropdown-item-sub">Tether</span>
+            </div>
+          </div>
+        </div>
+        <input class="amount-input" id="fromAmount" type="number" placeholder="0.00" oninput="calcOutput()" />
+      </div>
+      <div class="token-balance">
+        <span>Balance: <span id="fromBalance">2,500.00</span></span>
+        <button class="max-btn" onclick="setMax()">MAX</button>
+      </div>
+    </div>
+
+    <!-- ARROW -->
+    <div class="swap-mid">
+      <div class="swap-arrow" onclick="swapTokens()" title="Flip tokens">⇅</div>
+    </div>
+
+    <!-- TO -->
+    <div class="token-box">
+      <div class="token-box-label">To</div>
+      <div class="token-row">
+        <div class="token-select" id="toSelect" onclick="toggleDropdown('toDropdown')">
+          <div class="token-icon usdt" id="toIcon">₮</div>
+          <span class="token-name" id="toName">USDT</span>
+          <span class="chevron">▾</span>
+          <div class="token-dropdown" id="toDropdown">
+            <div class="dropdown-item" onclick="selectToken('to','USDC','usdc','$',event)">
+              <div class="token-icon usdc" style="width:24px;height:24px;font-size:11px">$</div> USDC
+              <span class="dropdown-item-sub">USD Coin</span>
+            </div>
+            <div class="dropdown-item" onclick="selectToken('to','EURC','eurc','€',event)">
+              <div class="token-icon eurc" style="width:24px;height:24px;font-size:11px">€</div> EURC
+              <span class="dropdown-item-sub">Euro Coin</span>
+            </div>
+            <div class="dropdown-item selected" onclick="selectToken('to','USDT','usdt','₮',event)">
+              <div class="token-icon usdt" style="width:24px;height:24px;font-size:11px">₮</div> USDT
+              <span class="dropdown-item-sub">Tether</span>
+            </div>
+          </div>
+        </div>
+        <input class="amount-input" id="toAmount" type="number" placeholder="0.00" readonly style="opacity:0.7;cursor:default" />
+      </div>
+      <div class="token-balance">
+        <span>Balance: <span id="toBalance">0.00</span></span>
+        <span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted)" id="usdValue"></span>
+      </div>
+    </div>
+
+    <!-- RATE INFO -->
+    <div class="rate-info" id="rateInfo" style="display:none">
+      <div class="rate-row">
+        <span class="rate-key">Rate</span>
+        <span class="rate-val accent" id="rateDisplay">—</span>
+      </div>
+      <div class="rate-row">
+        <span class="rate-key">Price Impact</span>
+        <span class="rate-val green" id="priceImpact">< 0.01%</span>
+      </div>
+      <div class="rate-row">
+        <span class="rate-key">Fee (0.01%)</span>
+        <span class="rate-val" id="feeDisplay">—</span>
+      </div>
+      <div class="rate-row">
+        <span class="rate-key">Route</span>
+        <span class="rate-val" id="routeDisplay">—</span>
+      </div>
+    </div>
+
+    <button class="swap-btn" id="swapBtn" onclick="executeSwap()">Enter Amount</button>
+  </div>
+
+  <!-- POOLS -->
+  <div class="pools-section">
+    <div class="section-label">Liquidity Pools</div>
+    <div class="pools-grid">
+      <div class="pool-row" onclick="setSwapPair('USDC','USDT')">
+        <div class="pool-icons">
+          <div class="token-icon usdc">$</div>
+          <div class="token-icon usdt">₮</div>
+        </div>
+        <div class="pool-name">USDC / USDT</div>
+        <div class="pool-badge">Stable</div>
+        <div class="pool-info">
+          <div class="pool-apy">4.2% APY</div>
+          <div class="pool-tvl">TVL $68.4M</div>
+        </div>
+      </div>
+      <div class="pool-row" onclick="setSwapPair('USDC','EURC')">
+        <div class="pool-icons">
+          <div class="token-icon usdc">$</div>
+          <div class="token-icon eurc">€</div>
+        </div>
+        <div class="pool-name">USDC / EURC</div>
+        <div class="pool-badge">FX</div>
+        <div class="pool-info">
+          <div class="pool-apy">5.8% APY</div>
+          <div class="pool-tvl">TVL $42.1M</div>
+        </div>
+      </div>
+      <div class="pool-row" onclick="setSwapPair('EURC','USDT')">
+        <div class="pool-icons">
+          <div class="token-icon eurc">€</div>
+          <div class="token-icon usdt">₮</div>
+        </div>
+        <div class="pool-name">EURC / USDT</div>
+        <div class="pool-badge">FX</div>
+        <div class="pool-info">
+          <div class="pool-apy">6.1% APY</div>
+          <div class="pool-tvl">TVL $32.1M</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <span>Arc Swap © 2025 · </span>
+  <a href="#">Docs</a> · <a href="#">Audit</a> · <a href="#">arc.io</a>
+  <br><span style="margin-top:6px;display:inline-block">Powered by Arc Peer-to-Peer CDN</span>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const RATES = {
+    'USDC-USDT': 0.9999,
+    'USDT-USDC': 1.0001,
+    'USDC-EURC': 0.9217,
+    'EURC-USDC': 1.0850,
+    'EURC-USDT': 1.0841,
+    'USDT-EURC': 0.9224,
+  };
+
+  const BALANCES = { USDC: 2500, EURC: 1800, USDT: 3100 };
+  const ICONS = { USDC:'usdc', EURC:'eurc', USDT:'usdt' };
+  const SYMBOLS = { USDC:'$', EURC:'€', USDT:'₮' };
+
+  let state = { from: 'USDC', to: 'USDT', slippage: 0.1, connected: false };
+
+  function toggleDropdown(id) {
+    const el = document.getElementById(id);
+    const isOpen = el.classList.contains('open');
+    document.querySelectorAll('.token-dropdown').forEach(d => d.classList.remove('open'));
+    if (!isOpen) el.classList.add('open');
+  }
+
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.token-select')) {
+      document.querySelectorAll('.token-dropdown').forEach(d => d.classList.remove('open'));
+    }
+  });
+
+  function selectToken(side, name, cls, sym, e) {
+    e.stopPropagation();
+    if (side === 'from') {
+      if (name === state.to) { swapTokens(); return; }
+      state.from = name;
+      document.getElementById('fromIcon').className = `token-icon ${cls}`;
+      document.getElementById('fromIcon').textContent = sym;
+      document.getElementById('fromName').textContent = name;
+      document.getElementById('fromBalance').textContent = BALANCES[name].toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+      document.querySelectorAll('#fromDropdown .dropdown-item').forEach(i => i.classList.remove('selected'));
+      e.currentTarget.classList.add('selected');
+    } else {
+      if (name === state.from) { swapTokens(); return; }
+      state.to = name;
+      document.getElementById('toIcon').className = `token-icon ${cls}`;
+      document.getElementById('toIcon').textContent = sym;
+      document.getElementById('toName').textContent = name;
+      document.querySelectorAll('#toDropdown .dropdown-item').forEach(i => i.classList.remove('selected'));
+      e.currentTarget.classList.add('selected');
+    }
+    document.querySelectorAll('.token-dropdown').forEach(d => d.classList.remove('open'));
+    calcOutput();
+  }
+
+  function calcOutput() {
+    const amt = parseFloat(document.getElementById('fromAmount').value);
+    const rateKey = `${state.from}-${state.to}`;
+    const rate = RATES[rateKey] || 1;
+
+    if (!amt || amt <= 0) {
+      document.getElementById('toAmount').value = '';
+      document.getElementById('rateInfo').style.display = 'none';
+      document.getElementById('swapBtn').textContent = 'Enter Amount';
+      document.getElementById('swapBtn').disabled = false;
+      document.getElementById('usdValue').textContent = '';
+      return;
+    }
+
+    const fee = amt * 0.0001;
+    const out = (amt - fee) * rate;
+
+    document.getElementById('toAmount').value = out.toFixed(6);
+    document.getElementById('rateInfo').style.display = 'block';
+    document.getElementById('rateDisplay').textContent = `1 ${state.from} = ${rate.toFixed(6)} ${state.to}`;
+    document.getElementById('feeDisplay').textContent = `${fee.toFixed(4)} ${state.from}`;
+    document.getElementById('routeDisplay').textContent = `${state.from} → Arc Pool → ${state.to}`;
+    document.getElementById('usdValue').textContent = `≈ $${out.toFixed(2)}`;
+
+    if (amt > BALANCES[state.from]) {
+      document.getElementById('swapBtn').textContent = 'Insufficient Balance';
+      document.getElementById('swapBtn').disabled = true;
+      document.getElementById('swapBtn').style.opacity = '0.5';
+    } else {
+      document.getElementById('swapBtn').textContent = `Swap ${state.from} → ${state.to}`;
+      document.getElementById('swapBtn').disabled = false;
+      document.getElementById('swapBtn').style.opacity = '1';
+    }
+  }
+
+  function swapTokens() {
+    [state.from, state.to] = [state.to, state.from];
+
+    const fi = ICONS[state.from], ti = ICONS[state.to];
+    const fs = SYMBOLS[state.from], ts = SYMBOLS[state.to];
+
+    document.getElementById('fromIcon').className = `token-icon ${fi}`;
+    document.getElementById('fromIcon').textContent = fs;
+    document.getElementById('fromName').textContent = state.from;
+    document.getElementById('fromBalance').textContent = BALANCES[state.from].toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+
+    document.getElementById('toIcon').className = `token-icon ${ti}`;
+    document.getElementById('toIcon').textContent = ts;
+    document.getElementById('toName').textContent = state.to;
+
+    document.getElementById('fromAmount').value = '';
+    document.getElementById('toAmount').value = '';
+    calcOutput();
+
+    document.querySelectorAll('#fromDropdown .dropdown-item').forEach(i =>
+      i.classList.toggle('selected', i.textContent.trim().startsWith(state.from)));
+    document.querySelectorAll('#toDropdown .dropdown-item').forEach(i =>
+      i.classList.toggle('selected', i.textContent.trim().startsWith(state.to)));
+  }
+
+  function setMax() {
+    document.getElementById('fromAmount').value = BALANCES[state.from];
+    calcOutput();
+  }
+
+  function toggleSlippage() {
+    document.getElementById('slippagePanel').classList.toggle('open');
+  }
+
+  function setSlip(btn, val) {
+    state.slippage = parseFloat(val);
+    document.querySelectorAll('.slip-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function executeSwap() {
+    const amt = parseFloat(document.getElementById('fromAmount').value);
+    if (!amt) return;
+    const out = parseFloat(document.getElementById('toAmount').value);
+    BALANCES[state.from] -= amt;
+    BALANCES[state.to] = (BALANCES[state.to] || 0) + out;
+    document.getElementById('fromBalance').textContent = BALANCES[state.from].toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+    document.getElementById('fromAmount').value = '';
+    document.getElementById('toAmount').value = '';
+    document.getElementById('rateInfo').style.display = 'none';
+    document.getElementById('swapBtn').textContent = 'Enter Amount';
+    showToast(`✓ Swapped ${amt.toLocaleString()} ${state.from} → ${out.toFixed(4)} ${state.to}`);
+  }
+
+  function connectWallet() {
+    state.connected = !state.connected;
+    const btn = document.querySelector('.connect-btn');
+    if (state.connected) {
+      btn.textContent = '0x3f...a9c2';
+      btn.style.background = 'var(--surface)';
+      btn.style.color = 'var(--accent)';
+      btn.style.border = '1px solid var(--accent)';
+      showToast('✓ Wallet connected');
+    } else {
+      btn.textContent = 'Connect Wallet';
+      btn.style.background = '';
+      btn.style.color = '';
+      btn.style.border = '';
+    }
+  }
+
+  function setSwapPair(from, to) {
+    state.from = from; state.to = to;
+    document.getElementById('fromIcon').className = `token-icon ${ICONS[from]}`;
+    document.getElementById('fromIcon').textContent = SYMBOLS[from];
+    document.getElementById('fromName').textContent = from;
+    document.getElementById('fromBalance').textContent = BALANCES[from].toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+    document.getElementById('toIcon').className = `token-icon ${ICONS[to]}`;
+    document.getElementById('toIcon').textContent = SYMBOLS[to];
+    document.getElementById('toName').textContent = to;
+    document.getElementById('fromAmount').value = '';
+    document.getElementById('toAmount').value = '';
+    calcOutput();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+</script>
+</body>
+</html>
